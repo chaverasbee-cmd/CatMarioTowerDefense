@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Cat Mario Tower Defense!!!</title>
+    <style>
+        body { background: #1a1a1a; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; color: white; font-family: sans-serif; overflow: hidden; }
+        
+        #menu-inicial {
+            position: absolute; width: 950px; height: 640px; 
+            background: #87CEEB; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 100; border: 5px solid #000;
+        }
+        .container-titulo { text-align: center; animation: flutuar 2s infinite ease-in-out; margin-bottom: 20px; }
+        .titulo-cat { font-size: 80px; color: #fff; text-shadow: 5px 5px #000; margin: 0; font-weight: bold; }
+        .titulo-td { font-size: 45px; color: #f1c40f; text-shadow: 4px 4px #000; margin: 0; }
+        
+        .btn-ui { padding: 15px 40px; font-size: 20px; background: #fff; border: 4px solid #000; cursor: pointer; font-weight: bold; margin: 5px; transition: 0.2s; }
+        .btn-ui:hover { transform: scale(1.05); background: #f1c40f; }
+
+        #game-over-screen {
+            position: absolute; width: 950px; height: 640px; background: rgba(0,0,0,0.9);
+            display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 200;
+        }
+
+        #lang-menu { display: none; flex-direction: column; gap: 5px; }
+
+        @keyframes flutuar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-20px); } }
+        .nuvem { position: absolute; background: #fff; border-radius: 50px; opacity: 0.8; z-index: -1; }
+
+        #game-wrapper { display: none; flex-direction: column; align-items: center; position: relative; }
+        #menu { 
+            width: 950px; height: 90px; background: #2c3e50; display: flex; 
+            align-items: center; padding: 0 20px; gap: 10px; border: 4px solid #34495e;
+            border-bottom: none; border-radius: 15px 15px 0 0; box-sizing: border-box;
+        }
+        .slot { flex: 1; height: 70px; background: #34495e; border: 3px solid #7f8c8d; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 8px; font-size: 11px; }
+        .slot.selected { border-color: #f1c40f; background: #5d6d7e; }
+        .info { margin-left: 10px; font-size: 16px; font-weight: bold; white-space: nowrap; }
+        #game-container { position: relative; width: 950px; height: 550px; }
+        canvas { border: 5px solid #1a1a1a; cursor: crosshair; }
+        .nav-btn { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.5); border: 2px solid white; color: white; padding: 20px 10px; cursor: pointer; font-size: 24px; border-radius: 5px; z-index: 10; }
+
+        #intermissao-ui { display: none; position: absolute; top: 110px; width: 100%; text-align: center; z-index: 20; pointer-events: none; }
+        #intermissao-msg { font-size: 50px; color: #f1c40f; text-shadow: 3px 3px #000; font-weight: bold; }
+        #btn-pular { display: none; margin: 10px auto; padding: 10px 20px; background: #fff; border: 3px solid #000; cursor: pointer; font-weight: bold; pointer-events: auto; }
+
+        #upgrade-ui { position: absolute; display: none; background: rgba(0,0,0,0.85); border: 2px solid #f1c40f; padding: 10px; border-radius: 10px; z-index: 1000; text-align: center; width: 120px; }
+        #upgrade-ui button { background: #27ae60; color: white; border: none; padding: 5px; cursor: pointer; width: 100%; font-weight: bold; margin-top: 5px; }
+        #upgrade-ui .close-upg { background: #c0392b; margin-top: 2px; font-size: 10px; }
+
+        #controls-container {
+            position: fixed; bottom: 20px; right: 20px;
+            display: none; flex-direction: column; gap: 10px; align-items: center;
+            z-index: 1000;
+        }
+        
+        .pwr-btn {
+            width: 60px; height: 60px;
+            border: 4px solid #000; border-radius: 10px;
+            font-size: 30px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+            background: #fff; box-shadow: 4px 4px 0px rgba(0,0,0,0.5); position: relative;
+        }
+        .pwr-btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0px rgba(0,0,0,0.5); }
+        
+        .pwr-timer { position: absolute; top: -10px; right: -10px; background: red; color: white; border-radius: 50%; width: 25px; height: 25px; font-size: 14px; display: none; align-items: center; justify-content: center; border: 2px solid black; }
+
+        #btn-velocidade {
+            width: 70px; height: 70px;
+            background: #f1c40f; border: 4px solid #000; border-radius: 50%;
+            color: #000; font-weight: bold; font-size: 18px; cursor: pointer;
+            box-shadow: 0 4px 0 #000;
+        }
+    </style>
+</head>
+<body>
+
+<div id="menu-inicial">
+    <div class="nuvem" style="width:100px; height:40px; top:10%; left:10%;"></div>
+    <div class="container-titulo">
+        <h1 class="titulo-cat">CAT MARIO</h1>
+        <h2 class="titulo-td">TOWER DEFENSE!!!</h2>
+    </div>
+    <div id="main-btns">
+        <button class="btn-ui" id="btn-start" onclick="iniciarJogo()">START GAME</button><br>
+        <button class="btn-ui" id="btn-lang" onclick="toggleLang()">LANGUAGES</button><br>
+        <button class="btn-ui" id="btn-quit" onclick="sairJogo()">QUIT</button>
+    </div>
+    <div id="lang-menu">
+        <button class="btn-ui" onclick="setLang('pt_br')">Português (BR)</button>
+        <button class="btn-ui" onclick="setLang('pt_pt')">Português (PT)</button>
+        <button class="btn-ui" onclick="setLang('es')">Español</button>
+        <button class="btn-ui" onclick="setLang('en')">English</button>
+        <button class="btn-ui" style="background:#ccc" id="btn-back" onclick="toggleLang()">BACK</button>
+    </div>
+</div>
+
+<div id="controls-container">
+    <button class="pwr-btn" id="btn-mushroom" onclick="toggleMushroomMode()" title="Aumenta 3 Níveis ($250)">🍄</button>
+    <button class="pwr-btn" id="btn-fireflower" onclick="toggleFireFlower()" style="display:none;" title="Flor de Fogo ($400)">🌼<div id="fire-timer" class="pwr-timer">15</div></button>
+    <button id="btn-velocidade" onclick="alternarVelocidade()">1x</button>
+</div>
+
+<div id="game-over-screen">
+    <h1 style="font-size: 80px; color: #c0392b; text-shadow: 4px 4px #000;">GAME OVER</h1>
+    <button class="btn-ui" id="btn-retry" onclick="reiniciarJogo()">RETRY</button>
+    <button class="btn-ui" id="btn-to-menu" onclick="voltarMenu()">MENU</button>
+</div>
+
+<div id="game-wrapper">
+    <div id="upgrade-ui">
+        <div id="upg-lv" style="font-size: 12px;">Nível 1</div>
+        <button id="upg-btn">UPGRADE</button>
+        <button class="close-upg" id="btn-close-upg" onclick="fecharUpgrade()">FECHAR</button>
+    </div>
+
+    <div id="intermissao-ui">
+        <div id="intermissao-msg">INTERMISSÃO (10s)</div>
+        <button id="btn-pular" onclick="pularIntermissao()">PULAR INTERMISSÃO</button>
+    </div>
+    <div id="menu">
+        <div class="slot" onclick="selectCat('normal', 50, this)"><b class="t-cat1">Syobon</b><span>$50</span></div>
+        <div class="slot" onclick="selectCat('sniper', 120, this)"><b class="t-cat2">Syobon Atirador</b><span>$120</span></div>
+        <div class="slot" onclick="selectCat('ice', 80, this)"><b class="t-cat3">Syobon Congelante</b><span>$80</span></div>
+        <div class="info"><span id="t-onda">🌊 Onda</span>: <span id="wave-count">1</span><br><span id="t-money">🐟 $</span>: <span id="money">300</span> | <span id="t-lives">❤️</span>: <span id="lives">200</span></div>
+    </div>
+    <div id="game-container">
+        <div style="left: 10px;" class="nav-btn" onclick="prevMap()">&#10094;</div>
+        <canvas id="gameCanvas" width="950" height="550"></canvas>
+        <div style="right: 10px;" class="nav-btn" onclick="nextMap()">&#10095;</div>
+    </div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const moneyEl = document.getElementById('money');
+const livesEl = document.getElementById('lives');
+const waveEl = document.getElementById('wave-count');
+const intermissaoUI = document.getElementById('intermissao-ui');
+const intermissaoMsg = document.getElementById('intermissao-msg');
+const btnPular = document.getElementById('btn-pular');
+const upgradeUI = document.getElementById('upgrade-ui');
+const btnVelocidade = document.getElementById('btn-velocidade');
+const controlsContainer = document.getElementById('controls-container');
+const btnFire = document.getElementById('btn-fireflower');
+const fireTimerUI = document.getElementById('fire-timer');
+
+let gameSpeed = 1;
+let poisonMushrooms = [];
+let particles = []; 
+
+// Variáveis de Poderes
+let wallFalling = false;
+let wallY = -50;
+let fireModeActive = false;
+let mushroomModeActive = false;
+let fireFlowerActive = false;
+let fireCountdown = 0;
+
+function alternarVelocidade() {
+    gameSpeed = (gameSpeed === 1) ? 2 : 1;
+    btnVelocidade.innerText = gameSpeed + "x";
+}
+
+const texts = {
+    pt_br: { start: "JOGAR", lang: "IDIOMAS", quit: "SAIR", back: "VOLTAR", retry: "REPETIR", menu: "MENU", wave: "🌊 Onda", cat1: "Syobon", cat2: "Syobon Atirador", cat3: "Syobon Congelante", confirm: "Deseja mesmo sair?", upgrade: "MELHORAR", close: "FECHAR", intermission: "INTERMISSÃO", skip: "PULAR INTERMISSÃO", level: "Nível", mush_msg: "Selecione um gato para aumentar 3 níveis! ($250)", fire_msg: "MODO FOGO ATIVO! Clique nos gatos para 4x PODER! ($400)" },
+    pt_pt: { start: "INICIAR", lang: "LÍNGUAS", quit: "SAIR", back: "VOLTAR", retry: "TENTAR DENOVO", menu: "MENU", wave: "🌊 Vaga", cat1: "Syobon", cat2: "Syobon Atirador", cat3: "Syobon Gelado", confirm: "Deseja mesmo sair?", upgrade: "MELHORAR", close: "FECHAR", intermission: "INTERMISSÃO", skip: "SALTAR INTERMISSÃO", level: "Nível", mush_msg: "Seleciona um gato para subir 3 níveis! ($250)", fire_msg: "MODO FOGO! Clica nos gatos para 4x PODER! ($400)" },
+    es: { start: "JUGAR", lang: "IDIOMAS", quit: "SALIR", back: "VOLVER", retry: "REINTENTAR", menu: "MENÚ", wave: "🌊 Oleada", cat1: "Syobon", cat2: "Syobon Tirador", cat3: "Syobon Gelo", confirm: "¿Quieres salir?", upgrade: "MEJORAR", close: "CERRAR", intermission: "INTERMISIÓN", skip: "SALTAR INTERMISIÓN", level: "Nivel", mush_msg: "¡Selecciona un gato para subir 3 niveles! ($250)", fire_msg: "¡MODO FUEGO! ¡Haz clic en los gatos para 4x PODER! ($400)" },
+    en: { start: "START GAME", lang: "LANGUAGES", quit: "QUIT", back: "BACK", retry: "RETRY", menu: "MENU", wave: "🌊 Wave", cat1: "Syobon", cat2: "Sniper Syobon", cat3: "Ice Syobon", confirm: "Do you want to quit?", upgrade: "UPGRADE", close: "CLOSE", intermission: "INTERMISSION", skip: "SKIP INTERMISSION", level: "Level", mush_msg: "Select a cat to increase 3 levels! ($250)", fire_msg: "FIRE MODE! Click cats for 4x POWER! ($400)" }
+};
+let curLang = 'pt_br';
+
+function setLang(lang) {
+    curLang = lang;
+    const t = texts[lang];
+    document.getElementById('btn-start').innerText = t.start;
+    document.getElementById('btn-lang').innerText = t.lang;
+    document.getElementById('btn-quit').innerText = t.quit;
+    document.getElementById('btn-back').innerText = t.back;
+    document.getElementById('btn-retry').innerText = t.retry;
+    document.getElementById('btn-to-menu').innerText = t.menu;
+    document.getElementById('t-onda').innerText = t.wave;
+    document.querySelector('.t-cat1').innerText = t.cat1;
+    document.querySelector('.t-cat2').innerText = t.cat2;
+    document.querySelector('.t-cat3').innerText = t.cat3;
+    document.getElementById('btn-close-upg').innerText = t.close;
+    document.getElementById('btn-pular').innerText = t.skip;
+    toggleLang();
+}
+
+function toggleLang() {
+    const main = document.getElementById('main-btns');
+    const lang = document.getElementById('lang-menu');
+    if(main.style.display === 'none') { main.style.display = 'block'; lang.style.display = 'none'; }
+    else { main.style.display = 'none'; lang.style.display = 'flex'; }
+}
+
+function sairJogo() {
+    if(confirm(texts[curLang].confirm)) { window.close(); alert("Feche a aba manualmente."); }
+}
+
+function reiniciarJogo() {
+    enemies = []; cats = []; projectiles = []; poisonMushrooms = []; particles = [];
+    money = 300; lives = 200; wave = 1;
+    wallFalling = false; fireModeActive = false; mushroomModeActive = false; fireFlowerActive = false;
+    moneyEl.innerText = money; livesEl.innerText = lives; waveEl.innerText = wave;
+    document.getElementById('game-over-screen').style.display = 'none';
+    iniciarJogo();
+}
+
+function voltarMenu() { location.reload(); }
+
+let jogoAtivo = false;
+let emIntermissao = false;
+let money = 300;
+let lives = 200; 
+let wave = 1;
+let currentMapIdx = 0;
+let selectedType = null;
+let selectedCost = 0;
+let mouseX = 0, mouseY = 0, canPlace = false;
+let catSelecionado = null;
+let spawnedCount = 0;
+let intermissaoTimer = 0;
+let contadorInterval;
+
+const paths = [
+    [{x: -50, y: 400}, {x: 400, y: 400}, {x: 400, y: 150}, {x: 880, y: 150}], 
+    [{x: 80, y: -50}, {x: 80, y: 120}, {x: 800, y: 120}, {x: 800, y: 280}, {x: 200, y: 280}, {x: 200, y: 450}, {x: 960, y: 450}],
+    [{x: -50, y: 100}, {x: 200, y: 100}, {x: 200, y: 250}, {x: 50, y: 250}, {x: 50, y: 450}, {x: 400, y: 450}, {x: 400, y: 300}, {x: 700, y: 300}, {x: 700, y: 450}, {x: 900, y: 450}, {x: 900, y: 50}, {x: 1000, y: 50}]
+];
+
+let cats = [];
+let enemies = [];
+let projectiles = [];
+
+function iniciarJogo() {
+    document.getElementById('menu-inicial').style.display = 'none';
+    document.getElementById('game-wrapper').style.display = 'flex';
+    controlsContainer.style.display = 'flex';
+    jogoAtivo = true;
+    requestAnimationFrame(update);
+    proximaOnda();
+}
+
+function proximaOnda() {
+    if(!jogoAtivo) return;
+    emIntermissao = false;
+    intermissaoUI.style.display = 'none';
+    spawnedCount = 0;
+    let totalInimigos = 10 + (wave * 2);
+    let spawnInterval = setInterval(() => {
+        if (!jogoAtivo) { clearInterval(spawnInterval); return; }
+        let tipo = (wave >= 2 && Math.random() > 0.6) ? 'oval' : 'syobon';
+        enemies.push({ 
+            x: paths[0][0].x, y: paths[0][0].y, pIdx: 1, type: tipo,
+            hp: (tipo === 'oval' ? 150 : 40) + (wave * 15), 
+            maxHp: (tipo === 'oval' ? 150 : 40) + (wave * 15), map: 0,
+            slowed: false, slowTimer: 0 
+        });
+        spawnedCount++;
+        if (spawnedCount >= totalInimigos) { clearInterval(spawnInterval); verificarFimDeOnda(); }
+    }, 1000 / gameSpeed);
+}
+
+function verificarFimDeOnda() {
+    let check = setInterval(() => {
+        if (enemies.length === 0 && spawnedCount >= (10 + wave * 2)) {
+            clearInterval(check);
+            iniciarIntermissao();
+        }
+    }, 500 / gameSpeed);
+}
+
+function iniciarIntermissao() {
+    if(!jogoAtivo) return;
+    emIntermissao = true;
+    intermissaoUI.style.display = 'block';
+    btnPular.style.display = 'block';
+    intermissaoTimer = 10;
+    intermissaoMsg.innerText = `${texts[curLang].intermission} (${intermissaoTimer}s)`;
+    if (contadorInterval) clearInterval(contadorInterval);
+    contadorInterval = setInterval(() => {
+        intermissaoTimer--;
+        intermissaoMsg.innerText = `${texts[curLang].intermission} (${intermissaoTimer}s)`;
+        if (intermissaoTimer <= 0) pularIntermissao();
+    }, 1000 / gameSpeed);
+}
+
+function pularIntermissao() {
+    if (!emIntermissao) return;
+    clearInterval(contadorInterval);
+    emIntermissao = false;
+    wave++;
+    waveEl.innerText = wave;
+    proximaOnda();
+}
+
+function selectCat(type, cost, el) {
+    fecharUpgrade();
+    fireModeActive = false;
+    mushroomModeActive = false;
+    fireFlowerActive = false;
+
+    if (selectedType === type) { selectedType = null; el.classList.remove('selected'); } 
+    else {
+        selectedType = type; selectedCost = cost;
+        document.querySelectorAll('.slot').forEach(s => s.classList.remove('selected'));
+        el.classList.add('selected');
+    }
+}
+
+function nextMap() { currentMapIdx = (currentMapIdx + 1) % paths.length; fecharUpgrade(); fireModeActive = false; mushroomModeActive = false; fireFlowerActive = false;}
+function prevMap() { currentMapIdx = (currentMapIdx - 1 + paths.length) % paths.length; fecharUpgrade(); fireModeActive = false; mushroomModeActive = false; fireFlowerActive = false;}
+
+function distToSegment(px, py, v, w) {
+    const l2 = Math.pow(v.x - w.x, 2) + Math.pow(v.y - w.y, 2);
+    if (l2 === 0) return Math.sqrt(Math.pow(px - v.x, 2) + Math.pow(py - v.y, 2));
+    let t = ((px - v.x) * (w.x - v.x) + (py - v.y) * (w.y - v.y)) / l2;
+    t = Math.max(0, Math.min(1, t));
+    return Math.sqrt(Math.pow(px - (v.x + t * (w.x - v.x)), 2) + Math.pow(py - (v.y + t * (w.y - v.y)), 2));
+}
+
+function createExplosion(x, y, color) {
+    for(let i=0; i<8; i++) {
+        particles.push({
+            x: x, y: y, 
+            vx: (Math.random() - 0.5) * 5, 
+            vy: (Math.random() - 0.5) * 5, 
+            life: 1.0, color: color, map: currentMapIdx
+        });
+    }
+}
+
+function toggleMushroomMode() {
+    if (money < 250) {
+        alert(curLang === 'pt_br' ? "Dinheiro insuficiente! ($250)" : "Not enough money! ($250)");
+        return;
+    }
+    mushroomModeActive = !mushroomModeActive;
+    fireModeActive = false;
+    fireFlowerActive = false;
+    selectedType = null;
+    document.querySelectorAll('.slot').forEach(s => s.classList.remove('selected'));
+    if(mushroomModeActive) alert(texts[curLang].mush_msg);
+}
+
+// NOVA FUNÇÃO: Flor de Fogo
+function toggleFireFlower() {
+    if (money < 400) return;
+    money -= 400; moneyEl.innerText = money;
+    fireFlowerActive = true;
+    mushroomModeActive = false;
+    selectedType = null;
+    fireCountdown = 15;
+    fireTimerUI.style.display = "flex";
+    fireTimerUI.innerText = fireCountdown;
+    alert(texts[curLang].fire_msg);
+
+    let fInterval = setInterval(() => {
+        fireCountdown--;
+        fireTimerUI.innerText = fireCountdown;
+        if(fireCountdown <= 0) {
+            clearInterval(fInterval);
+            fireFlowerActive = false;
+            fireTimerUI.style.display = "none";
+        }
+    }, 1000);
+}
+
+canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    mouseX = e.clientX - rect.left;
+    mouseY = e.clientY - rect.top;
+    
+    if(fireModeActive || fireFlowerActive) canvas.style.cursor = "crosshair";
+    else if(mushroomModeActive) canvas.style.cursor = "copy";
+    else canvas.style.cursor = "default";
+
+    if (selectedType) {
+        canPlace = true;
+        const currentPath = paths[currentMapIdx];
+        for (let i = 0; i < currentPath.length - 1; i++) {
+            if (distToSegment(mouseX, mouseY, currentPath[i], currentPath[i+1]) < 40) { canPlace = false; break; }
+        }
+        cats.forEach(c => { if (c.map === currentMapIdx && Math.sqrt(Math.pow(c.x-mouseX, 2) + Math.pow(c.y-mouseY, 2)) < 35) canPlace = false; });
+    }
+});
+
+canvas.addEventListener('mousedown', () => {
+    // Lógica Flor de Fogo (Mundo 3)
+    if(fireFlowerActive) {
+        const cat = cats.find(c => c.map === currentMapIdx && Math.sqrt(Math.pow(c.x - mouseX, 2) + Math.pow(c.y - mouseY, 2)) < 30);
+        if(cat && !cat.superFire) {
+            cat.superFire = true;
+            cat.damage *= 4;
+            cat.range *= 4;
+            cat.cooldown /= 4; // Aumenta velocidade
+            createExplosion(cat.x, cat.y, "red");
+        }
+        return;
+    }
+
+    if(mushroomModeActive) {
+        const cat = cats.find(c => c.map === currentMapIdx && Math.sqrt(Math.pow(c.x - mouseX, 2) + Math.pow(c.y - mouseY, 2)) < 25);
+        if(cat && money >= 250) {
+            money -= 250; moneyEl.innerText = money;
+            cat.level += 3;
+            let valorBaseDamage = (cat.type === 'normal') ? 5 : (cat.type === 'sniper' ? 3 : 1.5);
+            cat.damage += (valorBaseDamage * 3);
+            cat.range += (15 * 3);
+            createExplosion(cat.x, cat.y, "gold");
+            mushroomModeActive = false;
+        }
+        return;
+    }
+
+    if (selectedType && canPlace && money >= selectedCost) {
+        cats.push({ x: mouseX, y: mouseY, type: selectedType, level: 1, range: selectedType === 'sniper' ? 300 : 160, damage: selectedType === 'sniper' ? 20 : 10, cooldown: selectedType === 'sniper' ? 1500 : 600, lastShot: 0, angle: 0, map: currentMapIdx, superFire: false });
+        money -= selectedCost; moneyEl.innerText = money;
+        selectedType = null; document.querySelectorAll('.slot').forEach(s => s.classList.remove('selected'));
+    } else if (!selectedType) {
+        const clicado = cats.find(c => c.map === currentMapIdx && Math.sqrt(Math.pow(c.x - mouseX, 2) + Math.pow(c.y - mouseY, 2)) < 25);
+        if (clicado) abrirUpgrade(clicado); else fecharUpgrade();
+    }
+});
+
+function abrirUpgrade(cat) {
+    catSelecionado = cat;
+    let valorBase = (cat.type === 'normal') ? 50 : (cat.type === 'ice' ? 80 : 120);
+    const custoUpgrade = Math.floor(valorBase * 1.5 * cat.level);
+    upgradeUI.style.display = 'block';
+    upgradeUI.style.left = (cat.x - 60) + "px";
+    upgradeUI.style.top = (cat.y - 100) + "px";
+    document.getElementById('upg-lv').innerText = `${texts[curLang].level} ${cat.level}`;
+    const btn = document.getElementById('upg-btn');
+    btn.innerText = `${texts[curLang].upgrade} ($${custoUpgrade})`;
+    btn.onclick = () => {
+        if (money >= custoUpgrade) {
+            money -= custoUpgrade; cat.level++; 
+            let dmgInc = (cat.type === 'normal') ? 5 : (cat.type === 'sniper' ? 3 : 1.5);
+            cat.damage += dmgInc; cat.range += 15;
+            moneyEl.innerText = money; abrirUpgrade(cat);
+        }
+    };
+}
+
+function fecharUpgrade() { catSelecionado = null; upgradeUI.style.display = 'none'; }
+
+function drawPipe(x, y) {
+    ctx.save(); ctx.translate(x, y); ctx.strokeStyle = "black"; ctx.lineWidth = 3;
+    ctx.fillStyle = "black"; ctx.beginPath(); ctx.ellipse(0, 0, 15, 28, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#00a000"; ctx.beginPath(); ctx.ellipse(0, 0, 25, 35, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#004d00"; ctx.beginPath(); ctx.ellipse(0, 0, 18, 28, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.4)"; ctx.fillRect(-15, -20, 5, 10); ctx.restore();
+}
+
+function drawCustomCat(cat) {
+    ctx.save(); ctx.translate(cat.x, cat.y); 
+    if (cat.level > 1) { ctx.beginPath(); ctx.arc(0,0, 20, 0, Math.PI*2); ctx.strokeStyle = "rgba(241, 196, 15, 0.4)"; ctx.lineWidth = 3; ctx.stroke(); }
+    
+    ctx.rotate(cat.angle); ctx.strokeStyle = "black"; ctx.lineWidth = 2; 
+    
+    // COR DO CORPO (Vermelho se for SuperFire)
+    ctx.fillStyle = cat.superFire ? "#ff4444" : "white";
+    
+    ctx.beginPath(); ctx.moveTo(-5, -14); ctx.lineTo(-12, -20); ctx.lineTo(-12, -8); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-5, 14); ctx.lineTo(-12, 20); ctx.lineTo(-12, 8); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "black"; ctx.fillRect(2, -7, 4, 4); ctx.fillRect(2, 3, 4, 4);  
+    ctx.beginPath(); ctx.moveTo(6, -5); ctx.lineTo(6, 5); ctx.lineTo(14, 0); ctx.closePath(); ctx.fill();
+    
+    // CHAPÉU DE FOGO (Mundo 3)
+    if (cat.superFire) {
+        ctx.fillStyle = "orange"; ctx.beginPath(); ctx.moveTo(-10, -15); ctx.lineTo(10, -15); ctx.lineTo(0, -35); ctx.fill();
+        ctx.fillStyle = "red"; ctx.beginPath(); ctx.arc(0, -35, 5, 0, Math.PI*2); ctx.fill();
+    } else if (cat.type === 'sniper') { 
+        ctx.fillStyle = "#4a5d23"; ctx.fillRect(-12, -18, 18, 5); ctx.beginPath(); ctx.arc(-3, -18, 8, Math.PI, 0); ctx.fill(); ctx.stroke(); 
+    } else if (cat.type === 'ice') { 
+        ctx.fillStyle = "#2980b9"; ctx.beginPath(); ctx.moveTo(-10, -14); ctx.lineTo(8, -14); ctx.lineTo(-1, -34); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = "white"; ctx.beginPath(); ctx.arc(-1, -34, 3, 0, Math.PI*2); ctx.fill(); 
+    }
+    ctx.restore();
+}
+
+function drawEnemy(e) {
+    ctx.save(); ctx.translate(e.x, e.y);
+    ctx.fillStyle = e.slowed ? "#3498db" : "white"; ctx.strokeStyle = "black"; ctx.lineWidth = 2;
+    if (e.type === 'syobon') { ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI*2); ctx.fill(); ctx.stroke(); ctx.fillStyle = "black"; ctx.fillRect(-6, -6, 4, 4); ctx.fillRect(4, -6, 4, 4); ctx.beginPath(); ctx.moveTo(-7, 2); ctx.lineTo(7, 2); ctx.lineTo(0, 12); ctx.closePath(); ctx.fill(); } 
+    else { ctx.beginPath(); ctx.ellipse(0, 0, 15, 21, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.fillStyle = "black"; ctx.fillRect(-7, -8, 4, 4); ctx.fillRect(3, -8, 4, 4); ctx.beginPath(); ctx.moveTo(-8, 2); ctx.lineTo(-8, 6); ctx.lineTo(-4, 10); ctx.lineTo(4, 10); ctx.lineTo(8, 6); ctx.lineTo(8, 2); ctx.stroke(); ctx.fillRect(-2, 4, 4, 2); }
+    ctx.fillStyle = "red"; ctx.fillRect(-15, -28, 30, 4); ctx.fillStyle = "lime"; ctx.fillRect(-15, -28, (e.hp / e.maxHp) * 30, 4);
+    ctx.restore();
+}
+
+function update() {
+    if (!jogoAtivo) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Mostrar/Esconder Flor de Fogo apenas no Mundo 3 (currentMapIdx === 2)
+    btnFire.style.display = (currentMapIdx === 2) ? "flex" : "none";
+
+    if (currentMapIdx === 1) {
+        const blockSize = 40;
+        for (let x = 0; x < canvas.width; x += blockSize) {
+            for (let y = 0; y < canvas.height; y += blockSize) { ctx.fillStyle = "#005555"; ctx.fillRect(x, y, blockSize, blockSize); ctx.strokeStyle = "black"; ctx.lineWidth = 1; ctx.strokeRect(x, y, blockSize, blockSize); }
+        }
+    } else if (currentMapIdx === 2) {
+        ctx.fillStyle = "black"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "red"; ctx.fillRect(0, 450, canvas.width, 100);
+    } else { ctx.fillStyle = "#27ae60"; ctx.fillRect(0,0, canvas.width, canvas.height); }
+
+    const currentPath = paths[currentMapIdx];
+    ctx.lineWidth = 55; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(currentPath[0].x, currentPath[0].y);
+    currentPath.forEach(p => ctx.lineTo(p.x, p.y));
+    
+    if (currentMapIdx === 2) ctx.strokeStyle = "#808080";
+    else ctx.strokeStyle = (currentMapIdx === 0) ? "#d4a373" : "#00aaaa";
+    ctx.stroke();
+
+    if (currentMapIdx < 2) {
+        const endPoint = currentPath[currentPath.length - 1];
+        drawPipe(endPoint.x, endPoint.y);
+    }
+
+    particles = particles.filter(p => {
+        p.x += p.vx * gameSpeed; p.y += p.vy * gameSpeed; p.life -= 0.02 * gameSpeed;
+        if(p.map === currentMapIdx) { ctx.globalAlpha = p.life; ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, 4, 4); ctx.globalAlpha = 1; }
+        return p.life > 0;
+    });
+
+    enemies = enemies.filter(e => {
+        let path = paths[e.map]; let target = path[e.pIdx];
+        let dx = target.x - e.x, dy = target.y - e.y, dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 5) {
+            e.pIdx++;
+            if (e.pIdx >= path.length) {
+                if (e.map < paths.length - 1) { e.map++; e.pIdx = 1; e.x = paths[e.map][0].x; e.y = paths[e.map][0].y; }
+                else { lives--; livesEl.innerText = lives; return false; }
+            }
+        } else {
+            let speed = (e.type === 'oval' ? 2.8 : 2) * (e.slowed ? 0.5 : 1) * gameSpeed;
+            e.x += (dx/dist) * speed; e.y += (dy/dist) * speed;
+        }
+        if (e.slowed) { e.slowTimer -= gameSpeed; if (e.slowTimer <= 0) e.slowed = false; }
+        if (e.map === currentMapIdx) drawEnemy(e);
+        if (e.hp <= 0) { createExplosion(e.x, e.y, e.slowed ? "cyan" : "white"); money += 15; moneyEl.innerText = money; return false; }
+        return true;
+    });
+
+    cats.forEach(cat => {
+        if (cat.map !== currentMapIdx) return;
+        if (cat === catSelecionado) { ctx.beginPath(); ctx.arc(cat.x, cat.y, cat.range, 0, Math.PI*2); ctx.fillStyle = "rgba(255,255,255,0.1)"; ctx.fill(); }
+        const target = enemies.find(e => e.map === cat.map && Math.sqrt(Math.pow(e.x-cat.x, 2) + Math.pow(e.y-cat.y, 2)) < cat.range);
+        if (target) {
+            cat.angle = Math.atan2(target.y - cat.y, target.x - cat.x);
+            if (Date.now() - cat.lastShot > (cat.cooldown / gameSpeed)) { 
+                projectiles.push({ x: cat.x, y: cat.y, tx: target.x, ty: target.y, type: cat.superFire ? 'fire' : cat.type, map: cat.map, damage: cat.damage }); 
+                cat.lastShot = Date.now(); 
+            }
+        }
+        drawCustomCat(cat);
+    });
+
+    if (selectedType) {
+        const range = selectedType === 'sniper' ? 300 : 160;
+        ctx.beginPath(); ctx.arc(mouseX, mouseY, range, 0, Math.PI * 2);
+        ctx.fillStyle = canPlace ? "rgba(0, 255, 0, 0.2)" : "rgba(255, 0, 0, 0.3)"; ctx.fill();
+        ctx.strokeStyle = canPlace ? "lime" : "red"; ctx.stroke();
+        ctx.save(); ctx.globalAlpha = 0.5; drawCustomCat({ x: mouseX, y: mouseY, type: selectedType, angle: 0, level: 1 }); ctx.restore();
+    }
+
+    projectiles = projectiles.filter(p => {
+        let dx = p.tx - p.x, dy = p.ty - p.y, dist = Math.sqrt(dx*dx + dy*dy);
+        p.x += (dx/dist) * 10 * gameSpeed; p.y += (dy/dist) * 10 * gameSpeed;
+        if (p.map === currentMapIdx) { 
+            ctx.fillStyle = p.type === 'fire' ? "red" : (p.type === 'ice' ? "cyan" : "white"); 
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.type === 'fire' ? 8 : 4, 0, Math.PI*2); ctx.fill(); 
+        }
+        let hit = false;
+        enemies.forEach(e => {
+            if (e.map === p.map && Math.sqrt(Math.pow(e.x-p.x, 2) + Math.pow(e.y-p.y, 2)) < 20) {
+                e.hp -= p.damage; if (p.type === 'ice') { e.slowed = true; e.slowTimer = 60; } hit = true;
+            }
+        });
+        return !hit && dist > 5;
+    });
+
+    if (lives <= 0) { jogoAtivo = false; controlsContainer.style.display = 'none'; document.getElementById('game-over-screen').style.display = 'flex'; }
+    else { requestAnimationFrame(update); }
+}
+</script>
+</body>
+</html>
